@@ -79,6 +79,8 @@ Setup creates the Python environment, locates Ansys and tests the MCP connection
 
 Use `-AnsysRoot 'C:\Program Files\ANSYS Inc\v251'` to select a release. Per-program overrides such as `ANSYS_FLUENT` take precedence. Use `-CheckLicense` to run a licensed MAPDL thermal test (60 °C at the midpoint), or `-ConfigPath` to select another TOML file.
 
+If your pip mirror returns HTTP 403, run `.\setup.ps1 -UsePyPI` to download from the public index.
+
 ### Check the connection
 
 Call `check_ansys_installation` to check the executable paths. Start and check the bridge when working with the current Workbench project.

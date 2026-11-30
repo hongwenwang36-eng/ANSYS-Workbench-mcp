@@ -3,6 +3,7 @@ param(
     [string]$AnsysRoot,
     [string]$ConfigPath,
     [switch]$CheckLicense,
+    [switch]$UsePyPI,
     [string]$Python
 )
 $ErrorActionPreference = 'Stop'
@@ -22,8 +23,9 @@ try {
     if ((& $venvPython -c "import sys; print(sys.version_info[:2] == (3,13))") -eq 'True') {
         $installArgs += @('-c', 'constraints-win-py313.txt')
     }
+    if ($UsePyPI) { $installArgs += @('--index-url', 'https://pypi.org/simple') }
     & $venvPython -m pip install @installArgs
-    if ($LASTEXITCODE) { throw 'Dependency installation failed. Check the pip message and package index above.' }
+    if ($LASTEXITCODE) { throw 'Dependency installation failed. If your mirror rejected a download, run setup.ps1 -UsePyPI to use the public index.' }
     & $venvPython -m pip check
     if ($LASTEXITCODE) { throw 'Incompatible Python dependencies. See the pip check output above.' }
     $setupArgs = @()

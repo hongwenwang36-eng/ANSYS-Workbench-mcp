@@ -70,7 +70,7 @@ class CfxPipelineSupportTests(unittest.TestCase):
             command = run.call_args.args[0]
             self.assertEqual(command[0], str(executable))
             self.assertIn("/Headless=True", command)
-            self.assertIn(f"/RunScript={script}", command)
+            self.assertIn(f"/RunScript={script.resolve()}", command)
             self.assertIn("/ExitAfterScript=True", command)
 
     def test_run_cfx_pre_session_uses_batch_and_expected_output_guard(self) -> None:
@@ -105,7 +105,7 @@ class CfxPipelineSupportTests(unittest.TestCase):
             self.assertFalse(missing["ok"])
             self.assertTrue(present["ok"])
             command = run.call_args.args[0]
-            self.assertEqual(command[:3], [str(executable), "-batch", str(session)])
+            self.assertEqual(command[:3], [str(executable), "-batch", str(session.resolve())])
 
     def test_run_cfx_post_session_supports_software_and_gpu_modes(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
