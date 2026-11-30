@@ -548,11 +548,12 @@ def create_fluent_flow_system_live(
 
 
 def create_thermal_bar_demo_live(
-    project_dir: str = r"D:\ansys-workbench-mcp\runs\thermal_bar_demo_live",
+    project_dir: str = "",
     timeout_seconds: int = 600,
 ) -> str:
     """Create and solve a simple thermal bar demo through the running Workbench bridge."""
     import mcp_server as runtime
+    project_dir = project_dir or str(runtime.RUNS_DIR / "thermal_bar_demo_live")
     result = runtime._send_command("create_thermal_bar_demo", timeout=float(timeout_seconds), project_dir=project_dir)
     return runtime._format_bridge_result(result)
 

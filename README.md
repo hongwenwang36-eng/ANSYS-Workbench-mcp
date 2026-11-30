@@ -67,48 +67,19 @@ flowchart LR
 
 ## 快速开始
 
-### 1. 安装
+安装 64 位 Python（推荐 3.13）和所需的 Ansys 产品。在 PowerShell 中进入仓库目录，运行下面的命令。
 
 ```powershell
-cd D:\
-git clone https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp.git ansys-workbench-mcp
-cd D:\ansys-workbench-mcp
-py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+git clone https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp.git
+cd ANSYS-Workbench-mcp
+.\setup.ps1
 ```
 
-没有 Python 3.13 时，可用 `py -0p` 查看已安装版本，并替换上面的版本号。
+脚本会创建 Python 环境、查找 Ansys、连接 MCP，并在连接成功后写入 Codex 配置。重启 Codex 即可使用。
 
-### 2. 配置 Codex
+默认按已有的求解器路径、选定的安装目录、`AWP_ROOTxxx` 和常见安装位置查找程序。多版本共存时可指定 `.\setup.ps1 -AnsysRoot 'C:\Program Files\ANSYS Inc\v251'`。逐程序的 `ANSYS_FLUENT` 等路径优先。默认只检查程序和连接。加 `-CheckLicense` 可申请 MAPDL 许可证并计算一根热传导杆，中点应为 60 °C。检查失败时保留原配置。`-ConfigPath` 可选择要写入的 TOML 文件。
 
-在 `%USERPROFILE%\.codex\config.toml` 中加入：
-
-```toml
-[mcp_servers.ansys-workbench]
-command = 'D:\ansys-workbench-mcp\.venv\Scripts\python.exe'
-args = ['D:\ansys-workbench-mcp\mcp_server.py']
-cwd = 'D:\ansys-workbench-mcp'
-startup_timeout_sec = 30
-tool_timeout_sec = 600
-enabled = true
-
-[mcp_servers.ansys-workbench.env]
-ANSYS_WORKBENCH_MCP_HOME = 'D:\ansys-workbench-mcp'
-ANSYS_RUNWB2 = 'D:\Program Files\ANSYS Inc\v251\Framework\bin\Win64\RunWB2.exe'
-ANSYS_MECHANICAL = 'D:\Program Files\ANSYS Inc\v251\aisol\bin\winx64\AnsysWBU.exe'
-ANSYS_MAPDL = 'D:\Program Files\ANSYS Inc\v251\ansys\bin\winx64\ANSYS251.exe'
-ANSYS_FLUENT = 'D:\Program Files\ANSYS Inc\v251\fluent\ntbin\win64\fluent.exe'
-ANSYS_SPACECLAIM = 'D:\Program Files\ANSYS Inc\v251\scdm\SpaceClaim.exe'
-ANSYS_CFX_SOLVE = 'D:\Program Files\ANSYS Inc\v251\CFX\bin\cfx5solve.exe'
-ANSYS_CFX_PRE = 'D:\Program Files\ANSYS Inc\v251\CFX\bin\cfx5pre.exe'
-ANSYS_CFX_POST = 'D:\Program Files\ANSYS Inc\v251\CFX\bin\cfx5post.exe'
-ANSYS_ICEM_CFD = 'D:\Program Files\ANSYS Inc\v251\icemcfd\win64_amd\bin\icemcfd.bat'
-ANSYS_SYSTEM_COUPLING = 'D:\Program Files\ANSYS Inc\v251\SystemCoupling\bin\systemcoupling.bat'
-```
-
-如果安装位置不同，修改对应环境变量。保存后重启 Codex。
-
-### 3. 检查连接
+### 检查连接
 
 先调用 `check_ansys_installation` 检查 Ansys 程序路径。操作当前 Workbench 工程时再启动并检查常驻桥接。
 

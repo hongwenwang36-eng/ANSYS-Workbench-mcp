@@ -53,25 +53,19 @@ ICEM_STATUS_FILE = ICEM_HOME / "status.json"
 ICEM_LOG_FILE = ICEM_HOME / "icem_bridge.log"
 ICEM_BRIDGE_SCRIPT = SERVER_ROOT / "icem_cfd_bridge.tcl"
 
-DEFAULT_RUNWB2 = r"D:\Program Files\ANSYS Inc\v251\Framework\bin\Win64\RunWB2.exe"
-DEFAULT_MECHANICAL = r"D:\Program Files\ANSYS Inc\v251\aisol\bin\winx64\AnsysWBU.exe"
-DEFAULT_MAPDL = r"D:\Program Files\ANSYS Inc\v251\ansys\bin\winx64\ANSYS251.exe"
-DEFAULT_FLUENT = r"D:\Program Files\ANSYS Inc\v251\fluent\ntbin\win64\fluent.exe"
-DEFAULT_SPACECLAIM = r"D:\Program Files\ANSYS Inc\v251\scdm\SpaceClaim.exe"
-DEFAULT_CFX_SOLVE = r"D:\Program Files\ANSYS Inc\v251\CFX\bin\cfx5solve.exe"
-DEFAULT_CFX_PRE = r"D:\Program Files\ANSYS Inc\v251\CFX\bin\cfx5pre.exe"
-DEFAULT_CFX_POST = r"D:\Program Files\ANSYS Inc\v251\CFX\bin\cfx5post.exe"
-DEFAULT_ICEM_CFD = r"D:\Program Files\ANSYS Inc\v251\icemcfd\win64_amd\bin\icemcfd.bat"
+from ansys_mcp.installation import resolve_installation
 
-RUNWB2 = Path(os.environ.get("ANSYS_RUNWB2", DEFAULT_RUNWB2))
-MECHANICAL = Path(os.environ.get("ANSYS_MECHANICAL", DEFAULT_MECHANICAL))
-MAPDL = Path(os.environ.get("ANSYS_MAPDL", DEFAULT_MAPDL))
-FLUENT = Path(os.environ.get("ANSYS_FLUENT", DEFAULT_FLUENT))
-SPACECLAIM = Path(os.environ.get("ANSYS_SPACECLAIM", DEFAULT_SPACECLAIM))
-CFX_SOLVE = Path(os.environ.get("ANSYS_CFX_SOLVE", DEFAULT_CFX_SOLVE))
-CFX_PRE = Path(os.environ.get("ANSYS_CFX_PRE", DEFAULT_CFX_PRE))
-CFX_POST = Path(os.environ.get("ANSYS_CFX_POST", DEFAULT_CFX_POST))
-ICEM_CFD = Path(os.environ.get("ANSYS_ICEM_CFD", DEFAULT_ICEM_CFD))
+INSTALL_ROOT, RELEASE, DISCOVERY, EXECUTABLES = resolve_installation()
+RUNWB2 = EXECUTABLES["RUNWB2"]
+MECHANICAL = EXECUTABLES["MECHANICAL"]
+MAPDL = EXECUTABLES["MAPDL"]
+FLUENT = EXECUTABLES["FLUENT"]
+SPACECLAIM = EXECUTABLES["SPACECLAIM"]
+CFX_SOLVE = EXECUTABLES["CFX_SOLVE"]
+CFX_PRE = EXECUTABLES["CFX_PRE"]
+CFX_POST = EXECUTABLES["CFX_POST"]
+ICEM_CFD = EXECUTABLES["ICEM_CFD"]
+SYSTEM_COUPLING = EXECUTABLES["SYSTEM_COUPLING"]
 
 DEFAULT_TIMEOUT = 30.0
 
@@ -525,24 +519,13 @@ def check_ansys_installation() -> str:
     """Check configured Workbench, Mechanical, MAPDL, CFD, and bridge paths."""
     data = {
         "version": __version__,
-        "runwb2": str(RUNWB2),
-        "runwb2_exists": RUNWB2.exists(),
-        "mechanical": str(MECHANICAL),
-        "mechanical_exists": MECHANICAL.exists(),
-        "mapdl": str(MAPDL),
-        "mapdl_exists": MAPDL.exists(),
-        "fluent": str(FLUENT),
-        "fluent_exists": FLUENT.exists(),
-        "spaceclaim": str(SPACECLAIM),
-        "spaceclaim_exists": SPACECLAIM.exists(),
-        "cfx_solve": str(CFX_SOLVE),
-        "cfx_solve_exists": CFX_SOLVE.exists(),
-        "cfx_pre": str(CFX_PRE),
-        "cfx_pre_exists": CFX_PRE.exists(),
-        "cfx_post": str(CFX_POST),
-        "cfx_post_exists": CFX_POST.exists(),
-        "icem_cfd": str(ICEM_CFD),
-        "icem_cfd_exists": ICEM_CFD.exists(),
+        "install_root": str(INSTALL_ROOT),
+        "discovery": DISCOVERY,
+        "detected_release": RELEASE if DISCOVERY != "not detected" else None,
+        "compatibility": "tested release" if DISCOVERY != "not detected" and RELEASE == "251" else "unverified",
+        "license_status": "not checked",
+        **{name.lower(): str(path) for name, path in EXECUTABLES.items()},
+        **{name.lower() + "_exists": path.is_file() for name, path in EXECUTABLES.items()},
         "icem_bridge_script": str(ICEM_BRIDGE_SCRIPT),
         "icem_bridge_script_exists": ICEM_BRIDGE_SCRIPT.exists(),
         "icem_mcp_home": str(ICEM_HOME),

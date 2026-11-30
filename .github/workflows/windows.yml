@@ -1,0 +1,55 @@
+name: Windows tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      thermal:
+        description: Run thermal benchmarks on your licensed Windows runner
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            constraints-win-py313.txt
+      - run: python -m pip install -r requirements.txt -c constraints-win-py313.txt
+      - run: python -m pip check
+      - name: Run tests and publish the result
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -v 2>&1 | Tee-Object -FilePath tests.log
+          $testExit = $LASTEXITCODE
+          Get-Content tests.log | Select-String '^Ran [0-9]+ tests|^OK$|^FAILED' |
+            ForEach-Object { $_.Line } | Add-Content $env:GITHUB_STEP_SUMMARY
+          exit $testExit
+
+  thermal:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.thermal
+    runs-on: [self-hosted, Windows, ansys-licensed]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m venv .venv
+      - run: .\.venv\Scripts\python.exe -m pip install -r requirements.txt -c constraints-win-py313.txt
+      - run: .\.venv\Scripts\python.exe examples/thermal/run.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thermal-verification
+          path: runs/thermal_*/verification.csv
+          if-no-files-found: error

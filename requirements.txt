@@ -6,3 +6,4 @@ scikit-learn>=1.4
 threadpoolctl>=3
 pypdf>=4
 beautifulsoup4>=4.12
+tomlkit>=0.13

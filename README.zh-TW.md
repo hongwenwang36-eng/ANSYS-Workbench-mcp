@@ -67,48 +67,19 @@ flowchart LR
 
 ## 快速開始
 
-### 1. 安裝
+安裝 64 位元 Python（建議 3.13）及所需的 Ansys 產品，在儲存庫目錄的 PowerShell 中執行以下指令。
 
 ```powershell
-cd D:\
-git clone https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp.git ansys-workbench-mcp
-cd D:\ansys-workbench-mcp
-py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+git clone https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp.git
+cd ANSYS-Workbench-mcp
+.\setup.ps1
 ```
 
-若未安裝 Python 3.13，可使用 `py -0p` 查看已安裝版本，並替換上述版本號。
+腳本會建立 Python 環境、尋找 Ansys，並在 MCP 連線測試通過後寫入 Codex 設定。重新啟動 Codex 即可使用。
 
-### 2. 設定 Codex
+可用 `-AnsysRoot` 指定安裝目錄，或用 `-CheckLicense` 執行 MAPDL 熱傳導測試以檢查授權。
 
-在 `%USERPROFILE%\.codex\config.toml` 中加入：
-
-```toml
-[mcp_servers.ansys-workbench]
-command = 'D:\ansys-workbench-mcp\.venv\Scripts\python.exe'
-args = ['D:\ansys-workbench-mcp\mcp_server.py']
-cwd = 'D:\ansys-workbench-mcp'
-startup_timeout_sec = 30
-tool_timeout_sec = 600
-enabled = true
-
-[mcp_servers.ansys-workbench.env]
-ANSYS_WORKBENCH_MCP_HOME = 'D:\ansys-workbench-mcp'
-ANSYS_RUNWB2 = 'D:\Program Files\ANSYS Inc\v251\Framework\bin\Win64\RunWB2.exe'
-ANSYS_MECHANICAL = 'D:\Program Files\ANSYS Inc\v251\aisol\bin\winx64\AnsysWBU.exe'
-ANSYS_MAPDL = 'D:\Program Files\ANSYS Inc\v251\ansys\bin\winx64\ANSYS251.exe'
-ANSYS_FLUENT = 'D:\Program Files\ANSYS Inc\v251\fluent\ntbin\win64\fluent.exe'
-ANSYS_SPACECLAIM = 'D:\Program Files\ANSYS Inc\v251\scdm\SpaceClaim.exe'
-ANSYS_CFX_SOLVE = 'D:\Program Files\ANSYS Inc\v251\CFX\bin\cfx5solve.exe'
-ANSYS_CFX_PRE = 'D:\Program Files\ANSYS Inc\v251\CFX\bin\cfx5pre.exe'
-ANSYS_CFX_POST = 'D:\Program Files\ANSYS Inc\v251\CFX\bin\cfx5post.exe'
-ANSYS_ICEM_CFD = 'D:\Program Files\ANSYS Inc\v251\icemcfd\win64_amd\bin\icemcfd.bat'
-ANSYS_SYSTEM_COUPLING = 'D:\Program Files\ANSYS Inc\v251\SystemCoupling\bin\systemcoupling.bat'
-```
-
-若安裝位置不同，請修改對應的環境變數。儲存後重新啟動 Codex。
-
-### 3. 檢查連線
+### 檢查連線
 
 先呼叫 `check_ansys_installation` 檢查 Ansys 執行檔路徑。操作目前的 Workbench 專案時，再啟動並檢查 bridge。
 

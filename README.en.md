@@ -67,48 +67,19 @@ flowchart LR
 
 ## Quick start
 
-### 1. Install
+Install 64-bit Python (3.13 recommended) and the Ansys products you need. Run this command from the repository in PowerShell.
 
 ```powershell
-cd D:\
-git clone https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp.git ansys-workbench-mcp
-cd D:\ansys-workbench-mcp
-py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+git clone https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp.git
+cd ANSYS-Workbench-mcp
+.\setup.ps1
 ```
 
-If Python 3.13 is not installed, run `py -0p` to list installed versions and replace the version number above.
+Setup creates the Python environment, locates Ansys and tests the MCP connection before updating your Codex configuration. Restart Codex to load the server.
 
-### 2. Configure Codex
+Use `-AnsysRoot 'C:\Program Files\ANSYS Inc\v251'` to select a release. Per-program overrides such as `ANSYS_FLUENT` take precedence. Use `-CheckLicense` to run a licensed MAPDL thermal test (60 °C at the midpoint), or `-ConfigPath` to select another TOML file.
 
-Add the following to `%USERPROFILE%\.codex\config.toml`:
-
-```toml
-[mcp_servers.ansys-workbench]
-command = 'D:\ansys-workbench-mcp\.venv\Scripts\python.exe'
-args = ['D:\ansys-workbench-mcp\mcp_server.py']
-cwd = 'D:\ansys-workbench-mcp'
-startup_timeout_sec = 30
-tool_timeout_sec = 600
-enabled = true
-
-[mcp_servers.ansys-workbench.env]
-ANSYS_WORKBENCH_MCP_HOME = 'D:\ansys-workbench-mcp'
-ANSYS_RUNWB2 = 'D:\Program Files\ANSYS Inc\v251\Framework\bin\Win64\RunWB2.exe'
-ANSYS_MECHANICAL = 'D:\Program Files\ANSYS Inc\v251\aisol\bin\winx64\AnsysWBU.exe'
-ANSYS_MAPDL = 'D:\Program Files\ANSYS Inc\v251\ansys\bin\winx64\ANSYS251.exe'
-ANSYS_FLUENT = 'D:\Program Files\ANSYS Inc\v251\fluent\ntbin\win64\fluent.exe'
-ANSYS_SPACECLAIM = 'D:\Program Files\ANSYS Inc\v251\scdm\SpaceClaim.exe'
-ANSYS_CFX_SOLVE = 'D:\Program Files\ANSYS Inc\v251\CFX\bin\cfx5solve.exe'
-ANSYS_CFX_PRE = 'D:\Program Files\ANSYS Inc\v251\CFX\bin\cfx5pre.exe'
-ANSYS_CFX_POST = 'D:\Program Files\ANSYS Inc\v251\CFX\bin\cfx5post.exe'
-ANSYS_ICEM_CFD = 'D:\Program Files\ANSYS Inc\v251\icemcfd\win64_amd\bin\icemcfd.bat'
-ANSYS_SYSTEM_COUPLING = 'D:\Program Files\ANSYS Inc\v251\SystemCoupling\bin\systemcoupling.bat'
-```
-
-Adjust the environment variables if Ansys is installed elsewhere. Restart Codex after saving the configuration.
-
-### 3. Check the connection
+### Check the connection
 
 Call `check_ansys_installation` to check the executable paths. Start and check the bridge when working with the current Workbench project.
 

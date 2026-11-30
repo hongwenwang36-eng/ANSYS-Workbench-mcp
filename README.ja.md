@@ -67,48 +67,19 @@ flowchart LR
 
 ## クイックスタート
 
-### 1. インストール
+64 ビット版 Python（3.13 推奨）と必要な Ansys 製品をインストールし、リポジトリのディレクトリで次の PowerShell コマンドを実行します。
 
 ```powershell
-cd D:\
-git clone https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp.git ansys-workbench-mcp
-cd D:\ansys-workbench-mcp
-py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+git clone https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp.git
+cd ANSYS-Workbench-mcp
+.\setup.ps1
 ```
 
-Python 3.13 がない場合は、`py -0p` でインストール済みのバージョンを確認し、上記のバージョン番号を置き換えてください。
+Python 環境の作成と Ansys の検出を行い、MCP 接続の確認後に Codex の設定を保存します。Codex を再起動してください。
 
-### 2. Codex の設定
+インストール先は `-AnsysRoot` で指定できます。`-CheckLicense` を追加すると MAPDL の熱伝導解析でライセンスを確認します。
 
-`%USERPROFILE%\.codex\config.toml` に以下を追加します。
-
-```toml
-[mcp_servers.ansys-workbench]
-command = 'D:\ansys-workbench-mcp\.venv\Scripts\python.exe'
-args = ['D:\ansys-workbench-mcp\mcp_server.py']
-cwd = 'D:\ansys-workbench-mcp'
-startup_timeout_sec = 30
-tool_timeout_sec = 600
-enabled = true
-
-[mcp_servers.ansys-workbench.env]
-ANSYS_WORKBENCH_MCP_HOME = 'D:\ansys-workbench-mcp'
-ANSYS_RUNWB2 = 'D:\Program Files\ANSYS Inc\v251\Framework\bin\Win64\RunWB2.exe'
-ANSYS_MECHANICAL = 'D:\Program Files\ANSYS Inc\v251\aisol\bin\winx64\AnsysWBU.exe'
-ANSYS_MAPDL = 'D:\Program Files\ANSYS Inc\v251\ansys\bin\winx64\ANSYS251.exe'
-ANSYS_FLUENT = 'D:\Program Files\ANSYS Inc\v251\fluent\ntbin\win64\fluent.exe'
-ANSYS_SPACECLAIM = 'D:\Program Files\ANSYS Inc\v251\scdm\SpaceClaim.exe'
-ANSYS_CFX_SOLVE = 'D:\Program Files\ANSYS Inc\v251\CFX\bin\cfx5solve.exe'
-ANSYS_CFX_PRE = 'D:\Program Files\ANSYS Inc\v251\CFX\bin\cfx5pre.exe'
-ANSYS_CFX_POST = 'D:\Program Files\ANSYS Inc\v251\CFX\bin\cfx5post.exe'
-ANSYS_ICEM_CFD = 'D:\Program Files\ANSYS Inc\v251\icemcfd\win64_amd\bin\icemcfd.bat'
-ANSYS_SYSTEM_COUPLING = 'D:\Program Files\ANSYS Inc\v251\SystemCoupling\bin\systemcoupling.bat'
-```
-
-Ansys のインストール先が異なる場合は、対応する環境変数を変更してください。保存後、Codex を再起動します。
-
-### 3. 接続の確認
+### 接続の確認
 
 まず `check_ansys_installation` で実行ファイルのパスを確認します。現在の Workbench プロジェクトを操作する場合は、bridge を起動して接続を確認します。
 

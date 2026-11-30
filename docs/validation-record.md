@@ -1,6 +1,8 @@
 # 本地实机验收记录
 
-开发目录为 D:/ansys-workbench-mcp，基线提交为 2950add0f46023c685d897135970c9e691b2f255。开始开发时已与 GitHub main 对照一致。验证环境为 Windows 和 ANSYS 2025 R1，数值运行日期为 2026-11-17，最终文件与测试复核日期为 2026-11-18。
+每次推送和拉取请求的 Windows 测试数量及结果见 [GitHub Actions](https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp/actions/workflows/windows.yml)。维护者可在 main 上手动选择热分析基准，使用已配置 Ansys 许可证并带有 `ansys-licensed` 标签的专用 Windows runner，运行后下载九项指标对照表。
+
+以下为历史实机验证记录。开发目录为 D:/ansys-workbench-mcp，基线提交为 2950add0f46023c685d897135970c9e691b2f255。开始开发时已与 GitHub main 对照一致。验证环境为 Windows 和 ANSYS 2025 R1，数值运行日期为 2026-11-17，最终文件与测试复核日期为 2026-11-18。
 
 ## 服务端与 Skill
 

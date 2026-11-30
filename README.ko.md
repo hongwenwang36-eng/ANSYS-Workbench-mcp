@@ -67,48 +67,19 @@ flowchart LR
 
 ## 빠른 시작
 
-### 1. 설치
+64비트 Python(3.13 권장)과 필요한 Ansys 제품을 설치한 후 저장소 폴더에서 다음 PowerShell 명령을 실행합니다.
 
 ```powershell
-cd D:\
-git clone https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp.git ansys-workbench-mcp
-cd D:\ansys-workbench-mcp
-py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+git clone https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp.git
+cd ANSYS-Workbench-mcp
+.\setup.ps1
 ```
 
-Python 3.13이 없다면 `py -0p`로 설치된 버전을 확인한 뒤 위 버전 번호를 바꾸십시오.
+스크립트가 Python 환경을 만들고 Ansys를 찾아 MCP 연결을 확인한 뒤 Codex 설정을 저장합니다. Codex를 다시 시작하세요.
 
-### 2. Codex 설정
+설치 경로는 `-AnsysRoot`로 지정할 수 있습니다. `-CheckLicense`를 추가하면 MAPDL 열전도 해석으로 라이선스를 확인합니다.
 
-`%USERPROFILE%\.codex\config.toml`에 다음 내용을 추가합니다.
-
-```toml
-[mcp_servers.ansys-workbench]
-command = 'D:\ansys-workbench-mcp\.venv\Scripts\python.exe'
-args = ['D:\ansys-workbench-mcp\mcp_server.py']
-cwd = 'D:\ansys-workbench-mcp'
-startup_timeout_sec = 30
-tool_timeout_sec = 600
-enabled = true
-
-[mcp_servers.ansys-workbench.env]
-ANSYS_WORKBENCH_MCP_HOME = 'D:\ansys-workbench-mcp'
-ANSYS_RUNWB2 = 'D:\Program Files\ANSYS Inc\v251\Framework\bin\Win64\RunWB2.exe'
-ANSYS_MECHANICAL = 'D:\Program Files\ANSYS Inc\v251\aisol\bin\winx64\AnsysWBU.exe'
-ANSYS_MAPDL = 'D:\Program Files\ANSYS Inc\v251\ansys\bin\winx64\ANSYS251.exe'
-ANSYS_FLUENT = 'D:\Program Files\ANSYS Inc\v251\fluent\ntbin\win64\fluent.exe'
-ANSYS_SPACECLAIM = 'D:\Program Files\ANSYS Inc\v251\scdm\SpaceClaim.exe'
-ANSYS_CFX_SOLVE = 'D:\Program Files\ANSYS Inc\v251\CFX\bin\cfx5solve.exe'
-ANSYS_CFX_PRE = 'D:\Program Files\ANSYS Inc\v251\CFX\bin\cfx5pre.exe'
-ANSYS_CFX_POST = 'D:\Program Files\ANSYS Inc\v251\CFX\bin\cfx5post.exe'
-ANSYS_ICEM_CFD = 'D:\Program Files\ANSYS Inc\v251\icemcfd\win64_amd\bin\icemcfd.bat'
-ANSYS_SYSTEM_COUPLING = 'D:\Program Files\ANSYS Inc\v251\SystemCoupling\bin\systemcoupling.bat'
-```
-
-Ansys 설치 위치가 다르면 해당 환경 변수를 수정하십시오. 저장 후 Codex를 다시 시작합니다.
-
-### 3. 연결 확인
+### 연결 확인
 
 먼저 `check_ansys_installation`으로 실행 파일 경로를 확인합니다. 현재 Workbench 프로젝트를 조작하려면 bridge를 시작하고 연결을 확인합니다.
 

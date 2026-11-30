@@ -652,12 +652,12 @@ def run_cfx_solver(
 
 
 def create_and_run_thermal_bar_demo(
-    project_dir: str = r"D:\ansys-workbench-mcp\runs\thermal_bar_demo",
+    project_dir: str = "",
     timeout_seconds: int = 600,
 ) -> str:
     """Create and solve a small steady thermal bar demo through direct Workbench batch."""
     import mcp_server as runtime
-    out_dir = runtime._as_path(project_dir)
+    out_dir = runtime._as_path(project_dir) if project_dir else runtime.RUNS_DIR / "thermal_bar_demo"
     out_dir.mkdir(parents=True, exist_ok=True)
     inp = out_dir / "thermal_bar.dat"
     result_txt = out_dir / "thermal_nodal_temperatures.txt"
@@ -762,8 +762,7 @@ finally:
 def run_system_coupling_script(script_path: str, workdir: str = "", timeout_seconds: int = 3600) -> str:
     """Run a standalone System Coupling Python script in batch mode."""
     import mcp_server as runtime
-    executable = Path(os.environ.get("ANSYS_SYSTEM_COUPLING",
-        str(runtime.RUNWB2.parents[3] / "SystemCoupling" / "bin" / "systemcoupling.bat")))
+    executable = runtime.SYSTEM_COUPLING
     script = runtime._as_path(script_path)
     if not executable.is_file() or not script.is_file():
         return runtime._json({"ok": False, "error": "Executable or script does not exist",
