@@ -72,7 +72,7 @@ flowchart LR
 ```powershell
 git clone https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp.git
 cd ANSYS-Workbench-mcp
-.\setup.ps1
+.\setup.cmd
 ```
 
 腳本會建立 Python 環境、尋找 Ansys，並在 MCP 連線測試通過後寫入 Codex 設定。重新啟動 Codex 即可使用。

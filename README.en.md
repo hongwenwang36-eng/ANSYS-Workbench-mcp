@@ -72,14 +72,14 @@ Install 64-bit Python (3.13 recommended) and the Ansys products you need. Run th
 ```powershell
 git clone https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp.git
 cd ANSYS-Workbench-mcp
-.\setup.ps1
+.\setup.cmd
 ```
 
 Setup creates the Python environment, locates Ansys and tests the MCP connection before updating your Codex configuration. Restart Codex to load the server.
 
 Use `-AnsysRoot 'C:\Program Files\ANSYS Inc\v251'` to select a release. Per-program overrides such as `ANSYS_FLUENT` take precedence. Use `-CheckLicense` to run a licensed MAPDL thermal test (60 °C at the midpoint), or `-ConfigPath` to select another TOML file.
 
-If your pip mirror returns HTTP 403, run `.\setup.ps1 -UsePyPI` to download from the public index.
+If your pip mirror returns HTTP 403, run `.\setup.cmd -UsePyPI` to download from the public index.
 
 ### Check the connection
 

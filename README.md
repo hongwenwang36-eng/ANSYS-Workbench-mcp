@@ -72,14 +72,14 @@ flowchart LR
 ```powershell
 git clone https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp.git
 cd ANSYS-Workbench-mcp
-.\setup.ps1
+.\setup.cmd
 ```
 
-脚本会创建 Python 环境、查找 Ansys、连接 MCP，并在连接成功后写入 Codex 配置。重启 Codex 即可使用。
+已下载项目的用户也可以双击仓库目录中的 `setup.cmd`。脚本会创建 Python 环境、查找 Ansys、连接 MCP，并在连接成功后写入 Codex 配置。重启 Codex 即可使用。
 
-默认按已有的求解器路径、选定的安装目录、`AWP_ROOTxxx` 和常见安装位置查找程序。多版本共存时可指定 `.\setup.ps1 -AnsysRoot 'C:\Program Files\ANSYS Inc\v251'`。逐程序的 `ANSYS_FLUENT` 等路径优先。默认只检查程序和连接。加 `-CheckLicense` 可申请 MAPDL 许可证并计算一根热传导杆，中点应为 60 °C。检查失败时保留原配置。`-ConfigPath` 可选择要写入的 TOML 文件。
+默认按已有的求解器路径、选定的安装目录、`AWP_ROOTxxx` 和常见安装位置查找程序。多版本共存时可指定 `.\setup.cmd -AnsysRoot 'C:\Program Files\ANSYS Inc\v251'`。逐程序的 `ANSYS_FLUENT` 等路径优先。默认只检查程序和连接。加 `-CheckLicense` 可申请 MAPDL 许可证并计算一根热传导杆，中点应为 60 °C。检查失败时保留原配置。`-ConfigPath` 可选择要写入的 TOML 文件。
 
-如果 pip 镜像下载时报 403，可以运行 `.\setup.ps1 -UsePyPI` 从官方 PyPI 下载。
+如果 pip 镜像下载时报 403，可以运行 `.\setup.cmd -UsePyPI` 从官方 PyPI 下载。
 
 ### 检查连接
 

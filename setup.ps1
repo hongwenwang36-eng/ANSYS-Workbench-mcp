@@ -25,7 +25,7 @@ try {
     }
     if ($UsePyPI) { $installArgs += @('--index-url', 'https://pypi.org/simple') }
     & $venvPython -m pip install @installArgs
-    if ($LASTEXITCODE) { throw 'Dependency installation failed. If your mirror rejected a download, run setup.ps1 -UsePyPI to use the public index.' }
+    if ($LASTEXITCODE) { throw 'Dependency installation failed. If your mirror rejected a download, run setup.cmd -UsePyPI to use the public index.' }
     & $venvPython -m pip check
     if ($LASTEXITCODE) { throw 'Incompatible Python dependencies. See the pip check output above.' }
     $setupArgs = @()
