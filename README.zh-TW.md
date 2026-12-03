@@ -75,6 +75,8 @@ cd ANSYS-Workbench-mcp
 .\setup.cmd
 ```
 
+要啟用本機 Qwen3 混合檢索，請在專案目錄執行 `.\setup.cmd -QwenRag`。首次會下載約 1.93 GB 的模型並使用 CPU 建立索引。
+
 腳本會建立 Python 環境、尋找 Ansys，並在 MCP 連線測試通過後寫入 Codex 設定。重新啟動 Codex 即可使用。
 
 可用 `-AnsysRoot` 指定安裝目錄，或用 `-CheckLicense` 執行 MAPDL 熱傳導測試以檢查授權。

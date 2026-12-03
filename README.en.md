@@ -81,6 +81,8 @@ Use `-AnsysRoot 'C:\Program Files\ANSYS Inc\v251'` to select a release. Per-prog
 
 If your pip mirror returns HTTP 403, run `.\setup.cmd -UsePyPI` to download from the public index.
 
+Run `.\setup.cmd -QwenRag` for local Qwen3 hybrid search on CPU. Setup downloads about 1.93 GB of models once and builds the index. Ask the MCP client to find an ANSYS command or case for the installed release and cite the source. The basic installation includes lightweight offline search.
+
 ### Check the connection
 
 Call `check_ansys_installation` to check the executable paths. Start and check the bridge when working with the current Workbench project.

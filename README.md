@@ -83,6 +83,8 @@ cd ANSYS-Workbench-mcp
 
 ### 检查连接
 
+要启用完整的本地 RAG，在仓库目录运行 `.\setup.cmd -QwenRag`。首次约需下载 1.93 GB 的模型文件，并用 CPU 建库。此后可以直接问 Codex「用本机 ANSYS 版本查一下，柔性挡板双向耦合怎么传力和位移？给我脚本出处」。结果带版本、文件、章节和行号。普通安装可直接使用轻量检索。[资料导入和检索示例](docs/workflows-and-knowledge.md)
+
 先调用 `check_ansys_installation` 检查 Ansys 程序路径。操作当前 Workbench 工程时再启动并检查常驻桥接。
 
 ```text

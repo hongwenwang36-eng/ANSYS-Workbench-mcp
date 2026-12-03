@@ -1,8 +1,8 @@
 """Local engineering sources with reproducible page and line locations."""
 
+import re
 from bisect import bisect_left
 from pathlib import Path
-import re
 
 from pydantic import BaseModel, ConfigDict
 
@@ -24,6 +24,8 @@ FORMATS = {
     ".rpl",
     ".log",
     ".out",
+    ".ans",
+    ".xml",
 }
 SKIP = {".git", ".venv", "__pycache__", "node_modules", ".ruff_cache"}
 ALIASES = {
@@ -69,6 +71,102 @@ class Source(BaseModel):
     kind: str = ""
     software: str = ""
     command_type: str = ""
+    source_name: str = ""
+    xml_sections: list[str] = []
+
+
+def release_name(value):
+    match = re.fullmatch(
+        r"v?(\d{2})([12])|20(\d{2})\s*[rR]\s*([12])", value.strip(), re.IGNORECASE
+    )
+    if not match:
+        return value.strip()
+    year, release = match.groups()[:2] if match[1] else match.groups()[2:]
+    return f"20{year} R{release}"
+
+
+def installed_sources(cache=None):
+    from ansys_mcp.installation import resolve_installation
+
+    root, release, discovery, _ = resolve_installation()
+    if discovery == "not detected" or not release:
+        return []
+    sources = []
+    for relative, module, software, command in (
+        (f"ansys/docu/dynprompt{release}.ans", "", "MAPDL", "APDL"),
+        ("fluent/bench/fluent/etc/fluentbench.jou", "fluids", "Fluent", "TUI"),
+        ("fluent/bench/fluent/etc/fluent_benchmark_gpu.jou", "fluids", "Fluent", "TUI"),
+    ):
+        path = root / relative
+        if path.is_file():
+            sources.append(
+                Source(
+                    path=str(path),
+                    module=module,
+                    software=software,
+                    command_type=command,
+                    version=release_name(release),
+                    source_name=f"Ansys {release_name(release)} / {relative}",
+                )
+            )
+    help_file = root / "commonfiles/help/en-us/fluent_gui_help/fluent_gui_help.xml"
+    if help_file.is_file():
+        sources.append(
+            Source(
+                path=str(help_file),
+                module="fluids",
+                software="Fluent",
+                kind="reference",
+                version=release_name(release),
+                source_name="Ansys Fluent GUI Help",
+                xml_sections=[
+                    "enablecleancad_importgeometry",
+                    "enablecleancad_generatethesurfacemeshwtm",
+                    "setup_boundary-conditions_pressure-outlet",
+                    "setup_boundary-conditions_pressure-outlet__object-type__momentum_gauge-pressure",
+                    "setup_boundary-conditions_velocity-inlet",
+                    "setup_boundary-conditions_velocity-inlet__object-type__momentum_velocity-magnitude",
+                    "setup_boundary-conditions_velocity-inlet__object-type__momentum_velocity-specification-method",
+                    "enablecleancad_generatethesurfacemeshwtm_minsize",
+                    "enablecleancad_generatethesurfacemeshwtm_maxsize",
+                    "setup_mesh-interfaces",
+                ],
+            )
+        )
+    archive = root / "commonfiles/examples/Scripting/ScriptingGuideExamples.zip"
+    if cache is not None and archive.is_file():
+        from tempfile import NamedTemporaryFile
+        from zipfile import ZipFile
+
+        with ZipFile(archive) as guide:
+            for member in (
+                "Design_Modification/GeometryReplace.wbjn",
+                "Material_Tabular_Data/MISO.wbjn",
+                "Sending_Commands/mapdlCommand.wbjn",
+                "Project_File_Search/FindFileInProjects.wbjn",
+            ):
+                if member not in guide.namelist():
+                    continue
+                target = cache / release / "examples" / member
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with NamedTemporaryFile(dir=target.parent, delete=False) as output:
+                    output.write(guide.read(member))
+                    temporary = Path(output.name)
+                try:
+                    temporary.replace(target)
+                finally:
+                    temporary.unlink(missing_ok=True)
+                sources.append(
+                    Source(
+                        path=str(target),
+                        version=release_name(release),
+                        module="workbench",
+                        software="Workbench",
+                        command_type="WBJN",
+                        source_name=f"Ansys Workbench Scripting Guide / {archive.name}!/{member}",
+                    )
+                )
+    return sources
 
 
 def default_sources(root):
@@ -139,6 +237,7 @@ def metadata(path, source):
         ".md",
         ".pdf",
         ".html",
+        ".xml",
         ".htm",
         ".txt",
         ".log",
@@ -151,6 +250,7 @@ def metadata(path, source):
     languages = {
         ".wbjn": "WBJN",
         ".inp": "APDL",
+        ".ans": "APDL",
         ".dat": "APDL",
         ".rpl": "Tcl",
         ".tcl": "Tcl",
@@ -167,10 +267,12 @@ def metadata(path, source):
             (
                 product
                 for marker, product in (
+                    ("fsi-baffle", "System Coupling"),
                     ("cfx", "CFX"),
                     ("icem", "ICEM CFD"),
                     ("fluent", "Fluent"),
                     ("mechanical", "Mechanical"),
+                    ("mapdl", "MAPDL"),
                     ("meshing", "Ansys Meshing"),
                 )
                 if marker in name
@@ -189,7 +291,7 @@ def metadata(path, source):
         }.get(suffix, "")
     return (
         module,
-        source.version,
+        release_name(source.version),
         [source.kind] if source.kind else sorted(kinds),
         software,
         command_type,
@@ -250,6 +352,102 @@ def chunks(body, size=1500, overlap=220):
         if end == len(body):
             break
         start = end - overlap
+
+
+def sections(body, path):
+    """Keep source offsets while separating Markdown headings and script definitions."""
+    lines = body.splitlines(keepends=True)
+    start, title, fence = 0, "", ""
+    suffix = path.suffix.lower()
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        heading = ""
+        if suffix == ".md":
+            marker = re.match(r"^(`{3,}|~{3,})", stripped)
+            if marker:
+                if not fence:
+                    fence = marker[1]
+                elif stripped.startswith(fence):
+                    fence = ""
+            elif not fence and re.match(r"^#{1,6}\s", line):
+                heading = stripped.lstrip("#").strip()
+        elif suffix in {".py", ".wbjn"} and re.match(
+            r"^(?:async def|def|class)\s", line
+        ):
+            heading = stripped.split("(")[0].rstrip(":")
+        elif suffix in {".dat", ".inp"} and re.match(
+            r"^/(?:PREP7|SOLU|POST1|POST26)\b", line, re.IGNORECASE
+        ):
+            heading = stripped
+        if heading:
+            if index > start:
+                yield from section_chunks(lines[start:index], start, title)
+            start, title = index, heading
+    yield from section_chunks(lines[start:], start, title)
+
+
+def section_chunks(lines, offset, title):
+    for first, last, excerpt in chunks("".join(lines)):
+        yield first + offset, last + offset, title, excerpt
+
+
+def excerpts(path, source):
+    if path.suffix.lower() == ".xml":
+        yield from xml_excerpts(path, source.xml_sections)
+        return
+    for page, body in pages(path):
+        for first, last, title, part in sections(body, path):
+            yield page, first, last, title, part
+
+
+def xml_excerpts(path, selectors):
+    """Use the parser's source lines and Ansys section IDs for local Help XML."""
+    from xml.parsers import expat
+
+    parser = expat.ParserCreate()
+    stack, pieces, blocks = [], [], []
+    first = last_line = 1
+
+    def flush():
+        if pieces:
+            blocks.append((first, stack[-1][0], "".join(pieces)))
+            pieces.clear()
+
+    def start(tag, attrs):
+        nonlocal first
+        anchor = attrs.get("id", "")
+        parent, active = stack[-1] if stack else ("", not selectors)
+        if anchor:
+            flush()
+            first = parser.CurrentLineNumber
+        active = active or anchor in selectors
+        stack.append((anchor or parent, active))
+
+    def end(tag):
+        nonlocal first
+        if len(stack) == 1 or stack[-1][0] != stack[-2][0]:
+            flush()
+            first = parser.CurrentLineNumber
+        stack.pop()
+
+    def chars(value):
+        nonlocal first, last_line
+        if stack and stack[-1][1]:
+            line = parser.CurrentLineNumber
+            if not pieces:
+                first = line
+            elif line > last_line:
+                pieces.append("\n" * (line - last_line))
+            pieces.append(value)
+            last_line = line + value.count("\n")
+
+    parser.StartElementHandler, parser.EndElementHandler = start, end
+    parser.CharacterDataHandler = chars
+    with path.open("rb") as stream:
+        parser.ParseFile(stream)
+    for start_line, anchor, body in blocks:
+        for first, last, excerpt in chunks(body):
+            yield 0, start_line + first - 1, start_line + last - 1, anchor, excerpt
 
 
 def tokens(text):

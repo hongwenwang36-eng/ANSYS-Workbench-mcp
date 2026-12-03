@@ -24,8 +24,9 @@ jobs:
           cache: pip
           cache-dependency-path: |
             requirements.txt
+            requirements-rag.txt
             constraints-win-py313.txt
-      - run: python -m pip install -r requirements.txt -c constraints-win-py313.txt
+      - run: python -m pip install -r requirements.txt -r requirements-rag.txt -c constraints-win-py313.txt
       - run: python -m pip check
       - name: Run tests and publish the result
         shell: pwsh

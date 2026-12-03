@@ -37,7 +37,7 @@ def search_knowledge(
     software: str = "",
     command_type: str = "",
 ) -> dict[str, Any]:
-    """Find local ANSYS knowledge by keyword and vector similarity. Returns cited text with page or lines."""
+    """Find ANSYS references by keyword and meaning. Use version='installed' or a target release. Hits include source lines, document_id and chunk_offset."""
     return store.search(
         *index(), query, "", module, version, limit, software, command_type
     )
@@ -85,9 +85,9 @@ def search_errors(
     )
 
 
-def get_document(document_id: str, offset: int = 0, limit: int = 8) -> dict[str, Any]:
-    """Read stored source excerpts by document ID; paginate using the chunk offset."""
-    return store.get_document(*index(), document_id, offset, limit)
+def get_document(document_id: str, offset: int = 0, limit: int = 8, generation: str = "") -> dict[str, Any]:
+    """Read a hit in context. Pass its chunk_offset as offset and the search generation to verify freshness."""
+    return store.get_document(*index(), document_id, offset, limit, generation)
 
 
 class ModelEdit(BaseModel):

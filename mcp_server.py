@@ -110,7 +110,12 @@ WORKBENCH_DEFAULT_PROJECT_NAMES: dict[str, str] = {
     "system_coupling": "system_coupling",
 }
 
-mcp = FastMCP("ansys-workbench-mcp")
+mcp = FastMCP("ansys-workbench-mcp", instructions=(
+    "Before writing solver commands, planning a mesh or diagnosing a solver error, "
+    "search the indexed commands, examples or errors. Use the target Ansys release "
+    "(version='installed' for this machine), read the cited passage and related case "
+    "files, and report missing version-specific evidence explicitly."
+))
 
 
 def _ensure_dirs() -> None:

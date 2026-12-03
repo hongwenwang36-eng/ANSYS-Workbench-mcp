@@ -14,7 +14,25 @@
 
 `search_commands` 接受例如 `{"query":"AddDataTransfer","module":"multiphysics","version":"2025 R1"}`。`search_examples` 查算例，`search_errors` 查错误与处置资料，`search_knowledge` 跨类别检索。可按 software、command_type、module、version 精确过滤，版本未知的记录只在未限定版本时返回。通过 `get_document` 的 document_id、offset、limit 可分页回读索引原文。回答中应给出命中文件和位置，调用命令前核对上下文。
 
-默认检索在本机完成，使用 SQLite FTS5/BM25、语料训练的 TF-IDF/LSA 向量、倒数排名融合，并根据查询词覆盖和短语匹配重排。可选安装 `sentence-transformers` 并将 `ANSYS_RAG_EMBEDDING_MODEL`、`ANSYS_RAG_RERANK_MODEL` 指向本地双编码器与交叉编码器模型目录。更换向量模型后重建索引。设计参考了 [Foam-Agent](https://github.com/csml-rpi/Foam-Agent) 和 [Sentence Transformers](https://github.com/huggingface/sentence-transformers)。
+### 启用 Qwen3 检索
+
+在 Windows PowerShell 中执行 `.\setup.cmd -QwenRag`。脚本使用项目的 Python 环境和 Codex 中配置的 MCP 主目录。首次下载两个独立的 Qwen3 0.6B 模型，采用适合 CPU 的四位 ONNX 权重，共约 1.93 GB。模型保存在 `%LOCALAPPDATA%\ansys-workbench-mcp\models`。安装会核对固定版本及 SHA-256，支持断点续传。网络需要镜像时，可在安装前将 `$env:HF_ENDPOINT` 设为可访问的 Hugging Face 兼容镜像。模型就绪后，建库和查询均在本机执行。
+
+模型建库成功后重启 MCP 客户端。先试这三种问法。
+
+| 意图 | 工具和输入 |
+|---|---|
+| 查命令参数 | `search_commands({"query":"*CFOPEN 的文件名和扩展名参数","software":"MAPDL","version":"installed"})` |
+| 找原算例 | `search_examples({"query":"柔性悬臂挡板 双向流固耦合 力和位移","version":"2025 R1"})` |
+| 查启动失败 | `search_errors({"query":"FlexNet -97,121 vendor daemon is down","version":"v251"})` |
+
+返回的 `backend` 为 `qwen3-chroma` 时，语义查询使用 Qwen3-Embedding 和 ChromaDB 同时配合 SQLite BM25 关键词检索。两路结果按倒数排名融合，由 Qwen3-Reranker 逐条判断相关性。软件和版本过滤作用于两路召回。可将命中的 `document_id`、`chunk_offset`（作为 `offset`）及本次的 `generation` 传给 `get_document`，直接核对命中位置。算例检索还列出同组目录内已收录的脚本与验收文件。组织资料时参考了 [AI-CFD-Scientist 的案例检索](https://github.com/csml-rpi/AI-CFD-Scientist/blob/main/src/cfd_langgraph/foam_native/rag.py)。
+
+安装时会查找所选 Ansys 目录中的 MAPDL 命令参数表、Workbench Scripting Guide 中的几何替换、表格材料、发送命令和工程文件查询 journal、Fluent 基准 journal，以及 Fluent 本机 GUI 帮助中指定的几何导入、面网格、边界和接口条目。返回的 XML 章节 ID 和原文件行号可用于定位。其他产品手册、教程和企业算例通过上面的 `sources` 导入。用 `source_name` 记录书名或出处。导入本地帮助 XML 时，`xml_sections` 可限定章节 ID；省略则索引完整 XML。整本手册首次用 CPU 建库可能耗时较长。重建时会复用内容和模型版本相同的向量。
+
+`version="installed"` 读取本机安装版本，`v251`、`251` 和 `2025 R1` 等价。指定版本而没有资料时，返回空结果和说明。可为其他版本单独导入手册，并在 `update_knowledge_base` 的来源中填写其实际版本。
+
+普通安装返回 `backend="sqlite-hybrid"`，使用 BM25、TF-IDF/LSA 向量和关键词重排。该模式继续支持已有的本地 Sentence Transformers 模型环境变量。升级成功后，原有 MCP 检索工具会自动读取新的索引。模型与本机帮助索引都保存在用户电脑上。要在自己的机器上重复核对三条工程查询和版本过滤，可从仓库根目录运行 `.\.venv\Scripts\python.exe tests/rag_acceptance.py`，输出命中排名、行号和耗时。
 
 ## 读取、修改和恢复模型
 

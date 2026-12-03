@@ -3,6 +3,7 @@ param(
     [string]$AnsysRoot,
     [string]$ConfigPath,
     [switch]$CheckLicense,
+    [switch]$QwenRag,
     [switch]$UsePyPI,
     [string]$Python
 )
@@ -24,6 +25,7 @@ try {
         $installArgs += @('-c', 'constraints-win-py313.txt')
     }
     if ($UsePyPI) { $installArgs += @('--index-url', 'https://pypi.org/simple') }
+    if ($QwenRag) { $installArgs += @('-r', 'requirements-rag.txt') }
     & $venvPython -m pip install @installArgs
     if ($LASTEXITCODE) { throw 'Dependency installation failed. If your mirror rejected a download, run setup.cmd -UsePyPI to use the public index.' }
     & $venvPython -m pip check
@@ -32,6 +34,7 @@ try {
     if ($AnsysRoot) { $setupArgs += @('--ansys-root', $AnsysRoot) }
     if ($ConfigPath) { $setupArgs += @('--config', $ConfigPath) }
     if ($CheckLicense) { $setupArgs += '--check-license' }
+    if ($QwenRag) { $setupArgs += '--qwen-rag' }
     & $venvPython -m ansys_mcp.setup @setupArgs
     if ($LASTEXITCODE) { throw 'Setup did not complete. See the diagnosis above.' }
 } finally {

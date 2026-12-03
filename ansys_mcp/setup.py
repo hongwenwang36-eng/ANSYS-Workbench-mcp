@@ -6,6 +6,7 @@ import json
 import math
 import os
 import re
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -117,9 +118,15 @@ def main():
     parser.add_argument("--config", type=Path, default=home / "config.toml")
     parser.add_argument("--ansys-root")
     parser.add_argument("--check-license", action="store_true")
+    parser.add_argument("--qwen-rag", action="store_true")
     args = parser.parse_args()
     try:
-        configure(args.config.expanduser().resolve(), args.ansys_root, args.check_license)
+        config = args.config.expanduser().resolve()
+        configure(config, args.ansys_root, args.check_license)
+        if args.qwen_rag:
+            env = tomlkit.parse(config.read_text(encoding="utf-8-sig"))["mcp_servers"]["ansys-workbench"]["env"]
+            subprocess.run([sys.executable, "-m", "ansys_mcp.rag.setup"], cwd=ROOT,
+                           env={**os.environ, **env}, check=True)
     except Exception as exc:
         # AnyIO may wrap the underlying client/solver diagnosis in exception groups.
         while isinstance(exc, BaseExceptionGroup):

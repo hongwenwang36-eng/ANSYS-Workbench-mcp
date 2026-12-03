@@ -75,6 +75,8 @@ cd ANSYS-Workbench-mcp
 .\setup.cmd
 ```
 
+CPU에서 Qwen3 로컬 검색을 사용하려면 저장소에서 `.\setup.cmd -QwenRag`를 실행하세요. 처음 실행할 때 약 1.93 GB의 모델을 내려받고 색인을 만듭니다.
+
 스크립트가 Python 환경을 만들고 Ansys를 찾아 MCP 연결을 확인한 뒤 Codex 설정을 저장합니다. Codex를 다시 시작하세요.
 
 설치 경로는 `-AnsysRoot`로 지정할 수 있습니다. `-CheckLicense`를 추가하면 MAPDL 열전도 해석으로 라이선스를 확인합니다.
