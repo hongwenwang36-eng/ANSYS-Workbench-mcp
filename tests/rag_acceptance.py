@@ -24,7 +24,7 @@ async def main():
             "search_examples",
             "柔性挡板双向流固耦合如何传递力和位移？",
             "fsi-baffle.md",
-            "挡板",
+            "增量位移传回流体",
             {},
         ),
         (
