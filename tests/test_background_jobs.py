@@ -1,5 +1,6 @@
 """Exercise worker restart, idempotency and cancellation without an ANSYS license."""
 import json
+from contextlib import ExitStack
 import os
 from pathlib import Path
 import subprocess
@@ -7,6 +8,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 import uuid
 
 import simulation_jobs as jobs
@@ -24,11 +26,16 @@ class BackgroundTests(unittest.TestCase):
         self.fail("worker did not finish")
 
     def test_restart_and_duplicate_submission(self):
-        with tempfile.TemporaryDirectory() as folder:
+        # Wait for the real worker to release its inherited worker.log handle
+        # before TemporaryDirectory removes the job on Windows.
+        with tempfile.TemporaryDirectory() as folder, ExitStack() as workers:
             root = Path(folder)
             request_id = str(uuid.uuid4())
             args = {"input_file": str(root / "missing.inp")}
-            first = jobs.submit(root, "run_mapdl_input", args, request_id)
+            spawn = subprocess.Popen
+            with patch.object(jobs.subprocess, "Popen",
+                              side_effect=lambda *a, **kw: workers.enter_context(spawn(*a, **kw))):
+                first = jobs.submit(root, "run_mapdl_input", args, request_id)
             second = jobs.submit(root, "run_mapdl_input", args, request_id)
             self.assertEqual(first["job_id"], second["job_id"])
             with self.assertRaises(ValueError):
