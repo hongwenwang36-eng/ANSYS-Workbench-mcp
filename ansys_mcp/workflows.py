@@ -232,6 +232,9 @@ def outcome(job, step, attempt):
         )
     )
     if job["state"] != "finished" or native_failure:
+        if step["tool"] == "generate_ansys_mesh" and result.get("quality_passed") is False:
+            attempt["minimum_element_quality"] = result["statistics"]["element_quality"]["minimum"]
+            return {"mesh"}
         categories = []
         for value in (
             job.get("console_log"),

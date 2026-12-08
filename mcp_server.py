@@ -595,9 +595,11 @@ def start_ansys_job(tool: str, arguments: dict[str, Any], request_id: str = "") 
 
 @mcp.tool()
 def get_ansys_job(job_id: str) -> str:
-    """Inspect a background job after reconnecting, including its latest console output."""
+    """Return state, elapsed seconds, latest native log message and available solver counters."""
     path = simulation_jobs.job_path(RUNS_DIR / "jobs", job_id)
-    return _json({**simulation_jobs.status(path), "console_tail": _read_tail(path / "console.log")})
+    job = simulation_jobs.status(path)
+    return _json({**job, "progress": simulation_jobs.progress(path, job["state"]),
+                  "console_tail": _read_tail(path / "console.log")})
 
 
 @mcp.tool()

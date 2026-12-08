@@ -4,7 +4,23 @@ import math
 import os
 import subprocess
 import tempfile
+import time
 from pathlib import Path
+from pydantic import BaseModel, ConfigDict, Field, PositiveInt, model_validator
+
+
+class LocalSizing(BaseModel):
+    """Size one named geometry selection or a list of geometry entity IDs, in mm."""
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    size_mm: float = Field(gt=0)
+    geometry_ids: list[PositiveInt] = Field(default_factory=list)
+    named_selection: str = ""
+
+    @model_validator(mode="after")
+    def check_scope(self):
+        if bool(self.geometry_ids) == bool(self.named_selection.strip()):
+            raise ValueError("Specify exactly one of geometry_ids and named_selection")
+        return self
 
 
 def run_spaceclaim_script(
@@ -211,6 +227,7 @@ def run_workbench_journal(
         return runtime._json({"ok": False, "error": "completion_marker requires log_file"})
     log_path = runtime._as_path(log_file) if log_file else None
     log_before = runtime._path_state(log_path) if log_path else None
+    runtime.simulation_jobs.track_log(log_path)
     artifact_before = runtime._expected_output_status(expected_output)
 
     try:
@@ -254,12 +271,17 @@ def generate_ansys_mesh(
     element_size_mm: float | None = None,
     controls_script: str = "",
     timeout_seconds: int = 900,
+    local_controls: list[LocalSizing] | None = None,
+    min_element_quality: float | None = None,
+    repair_controls: list[LocalSizing] | None = None,
 ) -> str:
     """Generate a mesh from geometry in a standalone Workbench Ansys Meshing system.
 
     Optionally set a global element size in mm and run a Meshing Python script
     to add custom controls before generation. Return mesh statistics, a
-    reopened .wbpj and the exported .meshdat. No physics setup or solve.
+    reopened .wbpj and the exported .meshdat. local_controls sizes named geometry
+    selections or geometry IDs. min_element_quality enables bad-element reporting.
+    On a quality failure, optional repair_controls replace local_controls for one retry.
     """
     import mcp_server as runtime
     geometry = runtime._as_path(geometry_file)
@@ -269,12 +291,40 @@ def generate_ansys_mesh(
         return runtime._json({"ok": False, "error": "element_size_mm must be finite and positive"})
     if timeout_seconds <= 0:
         return runtime._json({"ok": False, "error": "timeout_seconds must be positive"})
+    if min_element_quality is not None and not 0 <= min_element_quality <= 1:
+        return runtime._json({"ok": False, "error": "min_element_quality must be in [0, 1]"})
+    if repair_controls and min_element_quality is None:
+        return runtime._json({"ok": False, "error": "repair_controls requires min_element_quality"})
+    try:
+        controls = [LocalSizing.model_validate(c).model_dump() for c in local_controls or []]
+        repair = [LocalSizing.model_validate(c).model_dump() for c in repair_controls or []]
+    except ValueError as exc:
+        return runtime._json({"ok": False, "error": str(exc)})
     script = runtime._as_path(controls_script) if controls_script else None
     if script is not None and (script.suffix.lower() != ".py" or not script.is_file()):
         return runtime._json({"ok": False, "error": f"Expected a Meshing Python script: {script}"})
 
     parent = runtime._as_path(project_dir) if project_dir else runtime.RUNS_DIR
     parent.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + timeout_seconds
+    first = _mesh_attempt(runtime, parent, geometry, script, element_size_mm, controls,
+                          min_element_quality, timeout_seconds)
+    if not repair or first["quality_passed"] is not False:
+        return runtime._json(first)
+    remaining = int(deadline - time.monotonic())
+    if remaining <= 0:
+        return runtime._json({**first, "repair_skipped": "timeout budget exhausted"})
+    second = _mesh_attempt(runtime, parent, geometry, script, element_size_mm, repair,
+                           min_element_quality, remaining)
+    def score(attempt):
+        return attempt["statistics"]["element_quality"]["minimum"] if attempt["reopened"] else -1
+    best = second if score(second) > score(first) else first
+    return runtime._json({**best, "selected_attempt": 2 if best is second else 1,
+                          "attempts": [first, second]})
+
+
+def _mesh_attempt(runtime, parent, geometry, script, element_size_mm, controls,
+                  threshold, timeout_seconds):
     directory = Path(tempfile.mkdtemp(prefix="ansys-meshing-", dir=parent))
     project = directory / "meshing.wbpj"
     project_files = directory / "meshing_files"
@@ -286,6 +336,7 @@ def generate_ansys_mesh(
         "directory": str(directory), "geometry": str(geometry),
         "project": str(project), "mesh_file": str(mesh_file), "log": str(log),
         "element_size_mm": element_size_mm,
+        "local_controls": controls, "min_element_quality": threshold,
         "controls_script": str(script) if script else "",
     }
     template = (runtime.SERVER_ROOT / "ansys_meshing.wbjn").read_text(encoding="utf-8")
@@ -298,12 +349,17 @@ def generate_ansys_mesh(
     ))
     artifacts_ready = project_files.is_dir() and mesh_file.is_file() and mesh_file.stat().st_size > 0
     reopened = execution["ok"] and artifacts_ready
-    return runtime._json({
-        "ok": reopened, "reopened": reopened, "geometry_file": str(geometry),
+    statistics = runtime._read_json(stats_file)
+    minimum = statistics.get("element_quality", {}).get("minimum")
+    passed = minimum >= threshold if reopened and threshold is not None and isinstance(minimum, (int, float)) else None
+    return {
+        "ok": reopened and (threshold is None or passed is True), "reopened": reopened,
+        "min_element_quality": threshold, "quality_passed": passed, "local_controls": controls,
+        "geometry_file": str(geometry),
         "project_file": str(project), "project_files": str(project_files), "mesh_file": str(mesh_file),
-        "statistics_file": str(stats_file), "statistics": runtime._read_json(stats_file),
+        "statistics_file": str(stats_file), "statistics": statistics,
         "journal": str(journal), "log_file": str(log), "execution": execution,
-    })
+    }
 
 
 def create_workbench_analysis_system(
@@ -525,6 +581,7 @@ def run_mapdl_input(
     cwd = runtime._as_path(workdir) if workdir else inp.parent
     cwd.mkdir(parents=True, exist_ok=True)
     out_file = cwd / f"{job_name}.out"
+    runtime.simulation_jobs.track_log(out_file)
     args = [str(runtime.MAPDL), "-b", "-i", str(inp), "-o", str(out_file), "-j", job_name]
 
     try:

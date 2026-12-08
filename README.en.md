@@ -67,11 +67,9 @@ flowchart LR
 
 ## Quick start
 
-Install 64-bit Python (3.13 recommended) and the Ansys products you need. Run this command from the repository in PowerShell.
+Install 64-bit Python (3.13 recommended) and the Ansys products you need. Copy the clone URL from the **Code** menu of this GitHub repository, clone it, and run this command from the project directory in PowerShell.
 
 ```powershell
-git clone https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp.git
-cd ANSYS-Workbench-mcp
 .\setup.cmd
 ```
 
@@ -222,6 +220,12 @@ The tests validate the README, all 79 registered tools, all 3 resources, bridge-
 [MIT](LICENSE)
 
 ## Changes in this version
+
+### Development snapshot (2026-12-04)
+
+- Ansys Meshing supports local sizing by named selection or geometry ID, low-quality element inspection, and one retry with user-supplied sizing controls. ICEM CFD supports a persistent Tcl bridge and batch Replay. The validated ICEM blocking example generates 64 hexahedral elements and checks the exported mesh after reloading it. [Meshing examples](examples/meshing/README.md)
+- Background jobs report elapsed time and the latest log message. For MAPDL, they also report load steps, substeps and iterations as those values appear in the solver log. [Background jobs and skills](docs/skills-and-validation.md)
+- The development machine's Ansys 2025 R1 index covers 143 documents and 812 passages, including 68 newly added official help topics and the complete ICEM CFD manual. Official downloads and the built index are stored on that machine. A new installation builds its own index from installed and imported sources. [Knowledge base setup](docs/workflows-and-knowledge.md)
 
 ### 0.6.0
 

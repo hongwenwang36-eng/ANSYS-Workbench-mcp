@@ -67,11 +67,9 @@ flowchart LR
 
 ## クイックスタート
 
-64 ビット版 Python（3.13 推奨）と必要な Ansys 製品をインストールし、リポジトリのディレクトリで次の PowerShell コマンドを実行します。
+64 ビット版 Python（3.13 推奨）と必要な Ansys 製品をインストールします。この GitHub リポジトリの **Code** メニューから URL をコピーしてクローンし、プロジェクトのディレクトリで次の PowerShell コマンドを実行します。
 
 ```powershell
-git clone https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp.git
-cd ANSYS-Workbench-mcp
 .\setup.cmd
 ```
 
@@ -220,6 +218,10 @@ MCP クライアントが使えない場合は、リポジトリのルートで 
 [MIT](LICENSE)
 
 ## このバージョンの変更
+
+### 開発スナップショット（2026-12-04）
+
+Ansys Meshing では、名前付き選択または形状 ID による局所サイズ指定、低品質要素の特定、指定した代替サイズでの再試行ができます。ICEM CFD は常駐 Tcl ブリッジと Replay のバッチ実行に対応します。バックグラウンドジョブでは経過時間と最新ログを確認できます。ローカル検索には Ansys 2025 R1 の公式資料を追加しました。[詳細（英語）](README.en.md#development-snapshot-2026-12-04)
 
 ### 0.6.0
 

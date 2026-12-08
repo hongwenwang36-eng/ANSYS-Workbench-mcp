@@ -67,11 +67,9 @@ flowchart LR
 
 ## 快速開始
 
-安裝 64 位元 Python（建議 3.13）及所需的 Ansys 產品，在儲存庫目錄的 PowerShell 中執行以下指令。
+安裝 64 位元 Python（建議 3.13）及所需的 Ansys 產品。從目前 GitHub 儲存庫的 **Code** 選單取得儲存庫網址，下載後在專案目錄的 PowerShell 執行以下指令。
 
 ```powershell
-git clone https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp.git
-cd ANSYS-Workbench-mcp
 .\setup.cmd
 ```
 
@@ -220,6 +218,10 @@ MCP 用戶端不可用時，可在儲存庫根目錄執行 `.\.venv\Scripts\pyth
 [MIT](LICENSE)
 
 ## 本版更新
+
+### 2026-12-04 開發快照
+
+Ansys Meshing 支援依命名選取或幾何 ID 設定局部尺寸、定位低品質單元及使用備用尺寸重劃。ICEM CFD 提供常駐 Tcl 橋接與 Replay 批次執行。背景作業可查看執行時間和最新日誌。本機知識庫擴充了 Ansys 2025 R1 官方資料，可依版本檢索並回讀原文。[本版詳細說明](README.md#2026-12-04-开发快照)
 
 ### 0.6.0
 

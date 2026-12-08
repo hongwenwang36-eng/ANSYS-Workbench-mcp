@@ -14,6 +14,28 @@ import uuid
 import simulation_jobs as jobs
 
 
+class ProgressTests(unittest.TestCase):
+    def test_native_log_append_replacement_and_snapshot(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            source = path / "solver.out"
+            source.write_text("*** LOAD STEP 8 SUBSTEP 3 COMPLETED")
+            (path / "request.json").touch()
+            with patch.dict(os.environ, ANSYS_MCP_JOB_DIRECTORY=folder):
+                jobs.track_log(source)
+            self.assertNotIn("load_step", jobs.progress(path, "running"))
+            with source.open("a") as stream:
+                stream.write("\n*** LOAD STEP 1 SUBSTEP 2 COMPLETED. CUM ITER = 3\n")
+            live = jobs.progress(path, "running")
+            self.assertEqual((live["load_step"], live["substep"], live["iteration"]), (1, 2, 3))
+            source.write_text("Time Step = 4")
+            live = jobs.progress(path, "running")
+            self.assertEqual(live["time_step"], 4)
+            jobs.write_record(path / "progress-final.json", live)
+            source.write_text("Time Step = 5")
+            self.assertEqual(jobs.progress(path, "finished"), live)
+
+
 @unittest.skipUnless(os.name == "nt", "Windows process-tree jobs")
 class BackgroundTests(unittest.TestCase):
     def wait_terminal(self, path):

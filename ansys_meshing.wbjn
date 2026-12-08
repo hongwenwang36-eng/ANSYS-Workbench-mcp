@@ -7,11 +7,73 @@ import traceback
 
 editor_script = """
 import json
+import os
 import traceback
 
 
 def metric_value(value):
     return float(getattr(value, "Value", value))
+
+
+def apply_sizing(mesh, control):
+    if control["named_selection"]:
+        matches = [s for s in Model.GetChildren(DataModelObjectCategory.NamedSelection, True)
+                   if s.Name == control["named_selection"]]
+        if len(matches) != 1:
+            raise ValueError("Expected one named selection: " + control["named_selection"])
+        scope = matches[0].Location
+        if scope.SelectionType != SelectionTypeEnum.GeometryEntities or not scope.Ids.Count:
+            raise ValueError("Named selection must contain geometry: " + control["named_selection"])
+    else:
+        ids = control["geometry_ids"]
+        for entity_id in ids:
+            if ExtAPI.DataModel.GeoData.GeoEntityById(entity_id) is None:
+                raise ValueError("Unknown geometry ID: %s" % entity_id)
+        scope = ExtAPI.SelectionManager.CreateSelectionInfo(SelectionTypeEnum.GeometryEntities)
+        scope.Ids = ids
+    sizing = mesh.AddSizing()
+    sizing.Location = scope
+    sizing.ElementSize = Quantity("%.17g [mm]" % control["size_mm"])
+    if set(sizing.Location.Ids) != set(scope.Ids):
+        raise ValueError("Meshing rejected local sizing scope")
+
+
+def locate_elements(threshold):
+    selection = Model.AddNamedSelection()
+    selection.Name = "MCP_Low_Element_Quality"
+    selection.ScopingMethod = GeometryDefineByType.Worksheet
+    criteria = selection.GenerationCriteria
+    criteria.Add(None)
+    row = criteria[0]
+    row.EntityType = SelectionType.MeshElement
+    row.Criterion = SelectionCriterionType.ElementQuality
+    row.Operator = SelectionOperatorType.LessThan
+    row.Value = threshold
+    selection.Generate()
+    ids = selection.Location.Ids
+    if not len(ids):
+        raise RuntimeError("Quality minimum failed but worksheet selected no elements")
+    data = ExtAPI.DataModel.MeshDataByName("Global")
+    samples = []
+    for i in range(min(50, len(ids))):
+        element = data.ElementById(ids[i])
+        bodies = None
+        for node in element.CornerNodes:
+            connected = set(node.BodyIds)
+            bodies = connected if bodies is None else bodies.intersection(connected)
+        samples.append({"element_id": int(ids[i]), "centroid": list(element.Centroid),
+                        "body_ids": sorted(bodies or [])})
+    report = {"count": len(ids), "sample": samples, "coordinate_unit": str(data.Unit),
+              "named_selection": str(selection.Name)}
+    try:
+        selection.Activate()
+        image = os.path.join(config["directory"], "low-quality.png")
+        ExtAPI.Graphics.ExportImage(image, GraphicsImageExportFormat.PNG)
+        if os.path.isfile(image) and os.path.getsize(image):
+            report["image"] = image
+    except Exception as error:
+        report["image_error"] = str(error)
+    return report
 
 
 def mesh_statistics(mesh):
@@ -43,8 +105,18 @@ try:
             mesh.ElementSize = Quantity("%.17g [mm]" % config["element_size_mm"])
         if config["controls_script"]:
             execfile(config["controls_script"])
+        for control in config["local_controls"]:
+            apply_sizing(mesh, control)
         mesh.GenerateMesh()
     result = mesh_statistics(mesh)
+    threshold = config["min_element_quality"]
+    if generate and threshold is not None:
+        result["low_quality"] = {"count": 0, "sample": []}
+        if result["element_quality"]["minimum"] < threshold:
+            try:
+                result["low_quality"] = locate_elements(threshold)
+            except Exception:
+                result["low_quality"] = {"error": traceback.format_exc()}
 except Exception:
     result = {"error": traceback.format_exc()}
 with open(result_path, "w") as stream:

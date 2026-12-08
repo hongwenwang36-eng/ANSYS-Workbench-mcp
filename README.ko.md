@@ -67,11 +67,9 @@ flowchart LR
 
 ## 빠른 시작
 
-64비트 Python(3.13 권장)과 필요한 Ansys 제품을 설치한 후 저장소 폴더에서 다음 PowerShell 명령을 실행합니다.
+64비트 Python(3.13 권장)과 필요한 Ansys 제품을 설치합니다. 이 GitHub 저장소의 **Code** 메뉴에서 복제 URL을 복사하고, 저장소를 복제한 뒤 프로젝트 폴더에서 다음 PowerShell 명령을 실행합니다.
 
 ```powershell
-git clone https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp.git
-cd ANSYS-Workbench-mcp
 .\setup.cmd
 ```
 
@@ -220,6 +218,10 @@ MCP 클라이언트를 사용할 수 없는 경우 저장소 루트에서 `.\.ve
 [MIT](LICENSE)
 
 ## 이번 버전의 변경 사항
+
+### 개발 스냅샷 (2026-12-04)
+
+Ansys Meshing에서 명명된 선택 항목이나 형상 ID로 국부 크기를 지정하고 품질이 낮은 요소를 찾거나 지정된 대체 크기로 다시 생성할 수 있습니다. ICEM CFD는 상주 Tcl 브리지와 Replay 배치 실행을 지원합니다. 백그라운드 작업에서는 경과 시간과 최신 로그를 확인할 수 있습니다. 로컬 검색에는 Ansys 2025 R1 공식 자료를 추가했습니다. [상세 내용(영어)](README.en.md#development-snapshot-2026-12-04)
 
 ### 0.6.0
 

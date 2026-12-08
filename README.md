@@ -51,27 +51,35 @@
 Codex 或其他 MCP 客户端通过标准输入输出（stdio）调用本地 Python 服务。服务根据工具选择常驻桥接或批处理，并通过 MCP 返回执行状态、日志摘要或文件路径。
 
 ```mermaid
-flowchart LR
-    Client["MCP 客户端"] <-->|stdio| Server["MCP Server"]
-    Server --> Live["常驻桥接"]
-    Server --> Batch["批处理（可后台）"]
-    Live --> Output["结果与日志"]
-    Batch --> Output
-    Output -.-> Checks["诊断与校验"]
+flowchart TD
+    Client["MCP 客户端与项目 Skills"] <-->|stdio| Server["本地 Python MCP 服务"]
+    Server <--> RAG["按版本查询本地知识库并回读原文"]
+    Server --> Live["常驻桥接 · Workbench / ICEM CFD"]
+    Server --> Batch["批处理 · 可提交后台作业"]
+    Batch --> Geometry["SpaceClaim 建模或导入已有几何"]
+    Geometry --> Meshing["Ansys Meshing"]
+    Geometry --> ICEM["ICEM CFD · Tcl / Replay"]
+    Meshing --> Solve["Mechanical / MAPDL / Fluent / CFX"]
+    ICEM --> Solve
+    Solve <--> Coupling["System Coupling · 需要耦合时"]
+    Live --> Output["工程、云图、CSV 与日志"]
+    Solve --> Output
+    Output --> Checks["诊断与数值验收"]
 ```
 
 - **常驻桥接。** Workbench 通过 JSON 命令文件与当前工程会话通信，可创建分析系统、更新工程、配置 System Coupling。ICEM CFD 通过 Tcl 命令文件在当前会话中执行脚本，两个桥接都通过 JSON 返回响应。
 - **批处理。** 服务向 Ansys 程序传入 Journal、脚本或求解输入文件，可运行 SpaceClaim 几何、独立 Ansys Meshing、ICEM Replay、MAPDL、Fluent、CFX、CFD-Post 和独立 System Coupling。前面的 Fluent 流固耦合案例使用独立 System Coupling，在 Fluent 与 MAPDL 之间交换流体力和结构位移。
-- **后台作业。** 长时间批处理可用 `start_ansys_job` 提交。凭作业 ID 可用 `get_ansys_job` 在重连后查询状态和日志，也可用 `stop_ansys_job` 取消本地作业。
+- **后台求解。** 用 `start_ansys_job` 提交后即可拿到作业 ID。用 `get_ansys_job` 查看状态、已用秒数和最近一条日志。MAPDL 写出载荷步、子步和迭代数后即可查询；用 `stop_ansys_job` 可取消本地作业。
+- **局部网格与质量复查。** 用 `generate_ansys_mesh` 按几何 ID 或命名选择设置局部尺寸。指定质量下限后，可定位未达标单元，也可给出一套备用尺寸，自动重划一次并比较两次结果。[参数与示例](examples/meshing/README.md)
+- **ICEM CFD 网格。** 用 `start_icem_bridge` 和 `execute_icem_script` 在当前会话中运行 Tcl，也可用 `run_icem_replay` 批处理并提交后台。规则长方体分块算例实测生成 64 个六面体单元，最小 Determinant 为 1，并验证了网格导出和重载。[ICEM 基准](examples/meshing/README.md#icem-六面体网格基准)
+- **分步工作流。** `start_workflow` 可串联批处理步骤，交接上一步的已验收产物，按预设条件重试并保留日志。新模型需要给出几何、物理设置、与下游兼容的输出格式和验收标准。[工作流与数值验收](docs/workflows-and-knowledge.md)
 - **结果检查。** 需要排查失败时，用 `diagnose_ansys_log` 定位求解日志中的错误。需要验收计算指标时，用 `verify_simulation` 检查 CSV 数据的单位和阈值。默认运行时目录（如 `commands/`、`results/`、`icem/`、`runs/`）由服务按需创建，并由 `.gitignore` 排除。
 
 ## 快速开始
 
-安装 64 位 Python（推荐 3.13）和所需的 Ansys 产品。在 PowerShell 中进入仓库目录，运行下面的命令。
+安装 64 位 Python（推荐 3.13）和所需的 Ansys 产品。从当前 GitHub 仓库的 **Code** 菜单复制克隆地址，下载后在项目目录运行下面的命令。
 
 ```powershell
-git clone https://github.com/hongwenwang36-eng/ANSYS-Workbench-mcp.git
-cd ANSYS-Workbench-mcp
 .\setup.cmd
 ```
 
@@ -83,7 +91,9 @@ cd ANSYS-Workbench-mcp
 
 ### 检查连接
 
-要启用完整的本地 RAG，在仓库目录运行 `.\setup.cmd -QwenRag`。首次约需下载 1.93 GB 的模型文件，并用 CPU 建库。此后可以直接问 Codex「用本机 ANSYS 版本查一下，柔性挡板双向耦合怎么传力和位移？给我脚本出处」。结果带版本、文件、章节和行号。普通安装可直接使用轻量检索。[资料导入和检索示例](docs/workflows-and-knowledge.md)
+在仓库目录运行 `.\setup.cmd -QwenRag` 可启用本地混合检索。首次约需下载 1.93 GB 的模型文件，并用 CPU 建库。检索结合 Qwen3 向量搜索和 BM25 关键词匹配，使用 Qwen3 重排结果，并按 ANSYS 版本和产品筛选。可以问「用本机 ANSYS 版本查一下，柔性挡板双向耦合怎么传力和位移？给我脚本出处」。结果带版本、文件和原文位置。普通安装提供轻量检索。[资料导入和检索示例](docs/workflows-and-knowledge.md)
+
+开发机的 ANSYS 2025 R1 索引包含 **143 份资料、812 个原文片段**，其中近期加入 68 篇官方帮助和 1 本 ICEM CFD 全文手册。另有 9 本完整官方 PDF 可在本机离线查阅。资料目录位于本机 `runs/knowledge/sources/251/official/资料目录.md`。Git 仓库交付源码与可复跑示例，开发机的官方资料、向量索引和模型保存在本地。其他安装的检索范围取决于已安装组件和导入的资料。
 
 先调用 `check_ansys_installation` 检查 Ansys 程序路径。操作当前 Workbench 工程时再启动并检查常驻桥接。
 
@@ -222,6 +232,12 @@ MCP 客户端不可用时，可在仓库根目录运行 `.\.venv\Scripts\python.
 [MIT](LICENSE)
 
 ## 本版更新
+
+### 2026-12-04 开发快照
+
+- **网格**支持按命名选择或几何 ID 局部加密、定位低质量单元和按备用尺寸重划。ICEM CFD 的 Tcl 桥接和 Replay 批处理均有独立入口。[网格示例](examples/meshing/README.md)
+- **后台任务**显示运行时间和最近一条日志，MAPDL 还可读取日志中已写出的载荷步、子步和迭代数。相关网格、诊断、工作流和后处理 Skills 已同步。[后台运行与 Skills](docs/skills-and-validation.md)
+- **本地知识库**扩充了 2025 R1 的官方资料。通过 MCP 实测了局部尺寸、Mechanical 云图导出、Fluent 收敛监控、System Coupling 教程和 ICEM 手册检索及原文回读。
 
 ### 0.6.0
 

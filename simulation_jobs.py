@@ -3,6 +3,7 @@ import hashlib
 import inspect
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -20,6 +21,79 @@ def write_record(path, value):
     temp = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
     temp.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
     os.replace(temp, path)
+
+
+def track_log(source):
+    """Remember the boundary between an existing solver log and this run."""
+    directory = os.environ.get("ANSYS_MCP_JOB_DIRECTORY")
+    if not directory or not source:
+        return
+    size = 0
+    anchor = b""
+    try:
+        with source.open("rb") as stream:
+            size = stream.seek(0, os.SEEK_END)
+            stream.seek(max(0, size - 128))
+            anchor = stream.read(128)
+    except FileNotFoundError:
+        pass
+    write_record(Path(directory) / "progress-source.json",
+                 {"path": str(source), "size": size, "anchor": anchor.hex()})
+
+
+def native_tail(source):
+    with Path(source["path"]).open("rb") as stream:
+        end = stream.seek(0, os.SEEK_END)
+        offset = source["size"]
+        if offset and end >= offset:
+            stream.seek(max(0, offset - 128))
+            if stream.read(min(offset, 128)).hex() != source["anchor"]:
+                offset = 0
+        elif end < offset:
+            offset = 0
+        stream.seek(max(offset, end - 65536))
+        return stream.read(65536).decode("utf-8", errors="replace")
+
+
+def progress(path, state):
+    snapshot = path / "progress-final.json"
+    if snapshot.exists() and state not in {"running", "starting"}:
+        return json.loads(snapshot.read_text(encoding="utf-8"))
+    start = path / "request.json"
+    end = path / ("stop" if state in {"stopped", "stopping"} else "result.json")
+    elapsed = None
+    if start.exists() and (end.exists() or state != "interrupted"):
+        elapsed = round(max(0, (end.stat().st_mtime if end.exists() else time.time()) - start.stat().st_mtime), 2)
+    report = {"elapsed_seconds": elapsed}
+    source_file = path / "progress-source.json"
+    sources = []
+    if source_file.exists() and state in {"starting", "running", "stopping"}:
+        sources.append(json.loads(source_file.read_text(encoding="utf-8")))
+    sources.append({"path": str(path / "console.log"), "size": 0, "anchor": ""})
+    for source in sources:
+        try:
+            lines = native_tail(source).strip().splitlines()
+        except OSError:
+            continue
+        if not lines:
+            continue
+        message = next((line for line in reversed(lines) if any(c.isalnum() for c in line)), lines[-1])
+        report.update(log_file=source["path"], last_message=message[-1000:])
+        for line in lines:
+            step = re.search(r"\bLOAD STEP\s+(\d+)\s+SUBSTEP\s+(\d+)\s+COMPLETED", line, re.I)
+            if step:
+                report.update(load_step=int(step[1]), substep=int(step[2]))
+            for key, pattern in (("time_step", r"\bTIME STEP\s*[:=]\s*(\d+)"),
+                                 ("iteration", r"\b(?:OUTER LOOP ITERATION|CUM ITER)\s*[:=]\s*(\d+)")):
+                match = re.search(pattern, line, re.I)
+                if match:
+                    report[key] = int(match[1])
+            # Fluent residual rows end with the time/iter countdown.
+            row = re.fullmatch(r"\s*(\d+)\s+(?:[+-]?\d+(?:\.\d+)?[eE][+-]?\d+\s+)+\d+:\d+:\d+\s+\d+\s*", line)
+            if row:
+                report["iteration"] = int(row[1])
+        break
+    return report
 
 
 def job_path(root, job_id):
@@ -88,7 +162,12 @@ def submit(root, tool, arguments, request_id):
         stored = path / "request.json"
         if not stored.is_file():
             raise ValueError("Request is being initialized. Query the same job_id.")
-        if json.loads(stored.read_text(encoding="utf-8")) != request:
+        previous = json.loads(stored.read_text(encoding="utf-8"))
+        if previous["tool"] == tool:
+            old = inspect.signature(getattr(mcp_server, tool)).bind(**previous["arguments"])
+            old.apply_defaults()
+            previous["arguments"] = old.arguments
+        if previous != request:
             raise ValueError("request_id already belongs to different inputs")
         return status(path)
     try:
@@ -108,6 +187,7 @@ def stop(path):
     current = status(path)
     if current["state"] in {"starting", "running", "stopping"}:
         (path / "stop").touch()
+        write_record(path / "progress-final.json", progress(path, "stopping"))
         handle = open_job(path, win32job.JOB_OBJECT_TERMINATE)
         if handle:
             win32job.TerminateJobObject(handle, 1)
@@ -136,6 +216,7 @@ def work(path):
         result = json.loads(getattr(mcp_server, request["tool"])(**request["arguments"]))
     except Exception as exc:
         result = {"ok": False, "error": repr(exc)}
+    write_record(path / "progress-final.json", progress(path, "running"))
     write_record(path / "result.json", result)
 
 
