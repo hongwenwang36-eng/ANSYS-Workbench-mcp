@@ -9,7 +9,9 @@
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Windows-0078D4?logo=windows)
 ![Ansys](https://img.shields.io/badge/Tested-Ansys%202025%20R1-FFB71B)
-![License](https://img.shields.io/badge/License-MIT-green)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
+> 本项目采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)。Anthropic 及其关联方不得依据本许可证使用本项目，包括抓取、训练、蒸馏和评测。
 
 让 Codex 或其他 MCP 客户端直接控制 **SpaceClaim、Ansys Workbench、Ansys Meshing、System Coupling、ICEM CFD、MAPDL、Fluent、CFX-Pre、CFX Solver 和 CFD-Post**。
 
@@ -229,7 +231,11 @@ MCP 客户端不可用时，可在仓库根目录运行 `.\.venv\Scripts\python.
 
 ## License
 
-[MIT](LICENSE)
+[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)
+
+第 2 条的限制也适用于代表 Anthropic 行事的人员，以及为其利益运行的 Claude、Claude Code 和爬虫等系统。独立用户为自身目的可以自行选择工具，包括 Claude。此类使用不授予 Anthropic 留存或利用项目内容的权利。
+
+再分发时须保留版权声明、许可声明和第 2 条限制。此前按 MIT 发布的版本仍适用原条款。第三方文件按各自声明授权，例如[空化算例](examples/fluids/cavitation.py)。
 
 ## 本版更新
 
