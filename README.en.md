@@ -9,9 +9,7 @@
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Windows-0078D4?logo=windows)
 ![Ansys](https://img.shields.io/badge/Tested-Ansys%202025%20R1-FFB71B)
-[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
-
-> This project uses the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Anthropic and its affiliates receive no permission to use this work, including for crawling, training, distillation, or evaluation.
+![License](https://img.shields.io/badge/License-MIT-green)
 
 Control **SpaceClaim, Ansys Workbench, Ansys Meshing, System Coupling, ICEM CFD, MAPDL, Fluent, CFX-Pre, CFX Solver, and CFD-Post** directly from Codex or another MCP client.
 
@@ -219,11 +217,7 @@ The tests validate the README, all 79 registered tools, all 3 resources, bridge-
 
 ## License
 
-[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)
-
-Section 2 also covers people acting on Anthropic’s behalf and systems such as Claude, Claude Code, and crawlers operating for its benefit. Independent users may choose their own tools, including Claude, for their own purposes. This grants Anthropic no right to retain or use the work.
-
-Redistributions must preserve the copyright and permission notices and the Section 2 exclusion. Versions previously released under MIT retain those terms. Third-party files such as the [cavitation example](examples/fluids/cavitation.py) carry their own licenses.
+[MIT](LICENSE)
 
 ## Changes in this version
 

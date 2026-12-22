@@ -9,9 +9,7 @@
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Windows-0078D4?logo=windows)
 ![Ansys](https://img.shields.io/badge/Tested-Ansys%202025%20R1-FFB71B)
-[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
-
-> 本プロジェクトは [MIT + NO CLAUDE（MITNC-1.0）](LICENSE) を採用しています。Anthropic およびその関連会社には、クロール、学習、蒸留、評価を含む利用を許諾しません。
+![License](https://img.shields.io/badge/License-MIT-green)
 
 Codex またはその他の MCP クライアントから **SpaceClaim、Ansys Workbench、Ansys Meshing、System Coupling、ICEM CFD、MAPDL、Fluent、CFX-Pre、CFX Solver、CFD-Post** を直接制御します。
 
@@ -217,11 +215,7 @@ MCP クライアントが使えない場合は、リポジトリのルートで 
 
 ## ライセンス
 
-[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)
-
-第 2 条は Anthropic を代理する者や、同社の利益のために稼働する Claude、Claude Code、クローラーなどにも適用されます。独立した利用者は自身の目的で Claude などのツールを選択できます。これによって Anthropic に本プロジェクトの内容を保持・利用する権利が付与されることはありません。
-
-再配布時には著作権表示、許諾文および第 2 条の制限を保持してください。以前に MIT で公開した版には引き続き従来の条件が適用されます。[キャビテーションのサンプル](examples/fluids/cavitation.py)などの第三者のファイルには個別のライセンスが適用されます。
+[MIT](LICENSE)
 
 ## このバージョンの変更
 
